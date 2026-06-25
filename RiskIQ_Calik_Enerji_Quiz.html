@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk IQ — Çalık Enerji</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #1a1d2e; --surface2: #222540;
+    --border: rgba(255,255,255,0.08); --text: #f0f2ff; --muted: #8b8fa8;
+    --accent: #4f7cff; --accent2: #7c5cfc; --green: #22c55e; --red: #ef4444;
+    --amber: #f59e0b; --radius: 14px; --radius-sm: 8px;
+  }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1rem; }
+  .screen { width:100%; max-width:700px; display:none; }
+  .screen.active { display:flex; flex-direction:column; gap:1.25rem; }
+  .logo-bar { text-align:center; padding-bottom:0.5rem; }
+  .logo-bar .brand { font-size:13px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); }
+  .logo-bar .title { font-size:32px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1.2; margin-top:4px; }
+  .logo-bar .subtitle { font-size:14px; color:var(--muted); margin-top:6px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; }
+  .join-form { display:flex; flex-direction:column; gap:1rem; }
+  .field label { font-size:13px; font-weight:600; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; display:block; margin-bottom:6px; }
+  .field input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; font-size:16px; color:var(--text); font-family:inherit; outline:none; transition:border-color 0.2s; }
+  .field input:focus { border-color:var(--accent); }
+  .field input::placeholder { color:var(--muted); }
+  .btn { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border:none; border-radius:var(--radius-sm); padding:14px 24px; font-size:16px; font-weight:700; cursor:pointer; width:100%; transition:opacity 0.2s,transform 0.1s; font-family:inherit; }
+  .btn:hover { opacity:0.9; }
+  .btn:active { transform:scale(0.98); }
+  .btn.secondary { background:var(--surface2); border:1px solid var(--border); color:var(--text); }
+  .players-grid { display:flex; flex-wrap:wrap; gap:8px; min-height:60px; }
+  .player-chip { background:var(--surface2); border:1px solid var(--border); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:500; display:flex; align-items:center; gap:6px; animation:popIn 0.2s ease; }
+  @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+  .player-chip .dot { width:8px; height:8px; border-radius:50%; background:var(--green); }
+  .host-notice { font-size:13px; color:var(--muted); text-align:center; padding:0.75rem; background:var(--surface2); border-radius:var(--radius-sm); }
+  .progress-row { display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .progress-track { height:4px; background:var(--surface2); border-radius:999px; overflow:hidden; margin-top:8px; }
+  .progress-fill { height:4px; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:999px; transition:width 0.4s ease; }
+  .timer-ring { width:64px; height:64px; position:relative; flex-shrink:0; }
+  .timer-ring svg { transform:rotate(-90deg); }
+  .timer-num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; color:var(--text); }
+  .q-header { display:flex; align-items:flex-start; gap:1rem; }
+  .q-meta { flex:1; }
+  .q-tag { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent); background:rgba(79,124,255,0.12); padding:3px 10px; border-radius:999px; display:inline-block; margin-bottom:6px; }
+  .q-scenario { font-size:13px; color:var(--muted); background:var(--surface2); border-left:3px solid var(--accent); padding:10px 14px; border-radius:0 var(--radius-sm) var(--radius-sm) 0; line-height:1.6; margin-bottom:0.75rem; }
+  .q-text { font-size:18px; font-weight:700; line-height:1.45; color:var(--text); }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media(max-width:520px){.options-grid{grid-template-columns:1fr}}
+  .opt { background:var(--surface2); border:2px solid transparent; border-radius:var(--radius); padding:1rem 1.25rem; cursor:pointer; display:flex; align-items:flex-start; gap:12px; font-size:15px; font-weight:500; color:var(--text); line-height:1.45; text-align:left; transition:border-color 0.15s,background 0.15s,transform 0.1s; font-family:inherit; width:100%; }
+  .opt:hover:not(:disabled) { border-color:var(--accent); background:rgba(79,124,255,0.08); }
+  .opt:active:not(:disabled) { transform:scale(0.98); }
+  .opt-letter { width:28px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex-shrink:0; margin-top:1px; }
+  .opt:nth-child(1) .opt-letter { background:rgba(79,124,255,0.2); color:#4f7cff; }
+  .opt:nth-child(2) .opt-letter { background:rgba(124,92,252,0.2); color:#7c5cfc; }
+  .opt:nth-child(3) .opt-letter { background:rgba(245,158,11,0.2); color:#f59e0b; }
+  .opt:nth-child(4) .opt-letter { background:rgba(239,68,68,0.2); color:#ef4444; }
+  .opt.correct { border-color:var(--green)!important; background:rgba(34,197,94,0.1)!important; }
+  .opt.wrong { border-color:var(--red)!important; background:rgba(239,68,68,0.1)!important; }
+  .opt.reveal { border-color:var(--green)!important; background:rgba(34,197,94,0.07)!important; }
+  .opt:disabled { cursor:default; }
+  .feedback-box { border-radius:var(--radius-sm); padding:12px 16px; font-size:14px; line-height:1.6; display:none; }
+  .feedback-box.correct { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#86efac; }
+  .feedback-box.wrong { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; }
+  .feedback-box strong { color:#fff; }
+  .lb-row { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--surface2); border-radius:var(--radius-sm); margin-bottom:8px; }
+  .lb-row.you { background:rgba(79,124,255,0.15); border:1px solid rgba(79,124,255,0.3); }
+  .lb-rank { font-size:18px; font-weight:800; width:32px; text-align:center; color:var(--muted); }
+  .lb-rank.gold { color:#f59e0b; }
+  .lb-rank.silver { color:#94a3b8; }
+  .lb-rank.bronze { color:#b45309; }
+  .lb-name { flex:1; font-size:15px; font-weight:600; }
+  .lb-score { font-size:15px; font-weight:700; color:var(--accent); }
+  .result-hero { text-align:center; padding:1rem 0; }
+  .big-pct { font-size:72px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; }
+  .badge-pill { display:inline-block; padding:6px 18px; border-radius:999px; font-size:14px; font-weight:700; margin-top:10px; }
+  .badge-pill.expert { background:rgba(34,197,94,0.15); color:#86efac; border:1px solid rgba(34,197,94,0.3); }
+  .badge-pill.aware { background:rgba(79,124,255,0.15); color:#93c5fd; border:1px solid rgba(79,124,255,0.3); }
+  .badge-pill.developing { background:rgba(245,158,11,0.15); color:#fcd34d; border:1px solid rgba(245,158,11,0.3); }
+  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat-tile { background:var(--surface2); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+  .stat-tile .num { font-size:26px; font-weight:800; }
+  .stat-tile .lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+  .stat-tile.green .num { color:var(--green); }
+  .stat-tile.red .num { color:var(--red); }
+  .stat-tile.blue .num { color:var(--accent); }
+  .section-title { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.75rem; }
+  .pulse-dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent); animation:pulse 1.4s ease-in-out infinite; }
+  .pulse-dot:nth-child(2){animation-delay:0.2s;margin:0 4px}
+  .pulse-dot:nth-child(3){animation-delay:0.4s}
+  @keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.2)}}
+  .divider { height:1px; background:var(--border); }
+  .host-badge { background:rgba(245,158,11,0.15); color:#fcd34d; border:1px solid rgba(245,158,11,0.3); border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; }
+  .answered-count { font-size:13px; color:var(--muted); text-align:center; }
+  .scrollable { max-height:320px; overflow-y:auto; }
+  .pin-big { font-size:48px; font-weight:800; letter-spacing:0.15em; color:var(--text); text-align:center; padding:1rem 0; }
+  .pin-instruction { font-size:14px; color:var(--muted); text-align:center; margin-top:-0.5rem; }
+</style>
+</head>
+<body>
+
+<!-- JOIN -->
+<div class="screen active" id="screen-join">
+  <div class="logo-bar">
+    <div class="brand">Çalık Enerji — Training</div>
+    <div class="title">Risk IQ</div>
+    <div class="subtitle">How to Think About Risk — for Project Managers</div>
+  </div>
+  <div class="card">
+    <div class="join-form">
+      <div class="field">
+        <label>Your name</label>
+        <input type="text" id="input-name" placeholder="e.g. Soykan" maxlength="24" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label>Game PIN</label>
+        <input type="text" id="input-pin" placeholder="Enter PIN from host" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:0.1em;"/>
+      </div>
+      <button class="btn" onclick="joinGame()">Join quiz →</button>
+      <div class="divider"></div>
+      <button class="btn secondary" onclick="hostGame()">Host this quiz</button>
+    </div>
+    <div id="join-error" style="color:#fca5a5;font-size:13px;margin-top:10px;display:none;"></div>
+  </div>
+</div>
+
+<!-- HOST LOBBY -->
+<div class="screen" id="screen-host-lobby">
+  <div class="logo-bar">
+    <div class="brand">Çalık Enerji — Risk IQ · Host view</div>
+    <div class="title">Game PIN</div>
+  </div>
+  <div class="card">
+    <div class="pin-big" id="host-pin-display">——</div>
+    <div class="pin-instruction">Participants go to this page and enter the PIN above</div>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <span class="section-title" style="margin:0">Players joined</span>
+      <span class="host-badge">HOST</span>
+    </div>
+    <div class="players-grid" id="host-players-grid">
+      <div style="color:var(--muted);font-size:14px;">Waiting for players…</div>
+    </div>
+  </div>
+  <div class="host-notice" id="host-player-count">0 players joined</div>
+  <button class="btn" onclick="hostStartQuiz()">Start quiz →</button>
+</div>
+
+<!-- PLAYER WAITING -->
+<div class="screen" id="screen-player-wait">
+  <div class="logo-bar">
+    <div class="brand">Çalık Enerji — Risk IQ</div>
+    <div class="title">You're in!</div>
+    <div class="subtitle" id="wait-name-display"></div>
+  </div>
+  <div class="card" style="text-align:center;padding:2.5rem;">
+    <div style="margin-bottom:1rem;">
+      <span class="pulse-dot"></span><span class="pulse-dot"></span><span class="pulse-dot"></span>
+    </div>
+    <div style="font-size:15px;color:var(--muted);">Waiting for the host to start the quiz…</div>
+  </div>
+</div>
+
+<!-- HOST QUESTION VIEW -->
+<div class="screen" id="screen-host-q">
+  <div class="card">
+    <div class="q-header">
+      <div class="q-meta">
+        <div class="progress-row">
+          <span id="hq-counter">Q 1 / 10</span>
+          <span id="hq-tag" class="q-tag">Risk Framing</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="hq-progress" style="width:10%"></div></div>
+      </div>
+      <div class="timer-ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+          <circle id="hq-timer-arc" cx="32" cy="32" r="26" fill="none" stroke="#4f7cff" stroke-width="5" stroke-dasharray="163.4" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div class="timer-num" id="hq-timer-num">25</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="q-scenario" id="hq-scenario" style="display:none"></div>
+    <div class="q-text" id="hq-text"></div>
+  </div>
+  <div class="options-grid" id="hq-options"></div>
+  <div class="answered-count" id="hq-answered"></div>
+  <button class="btn" id="btn-next-q" onclick="hostNextQuestion()" style="display:none">Next question →</button>
+</div>
+
+<!-- PLAYER QUESTION VIEW -->
+<div class="screen" id="screen-player-q">
+  <div class="card">
+    <div class="q-header">
+      <div class="q-meta">
+        <div class="progress-row">
+          <span id="pq-counter">Q 1 / 10</span>
+          <span id="pq-tag" class="q-tag">Risk Framing</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="pq-progress" style="width:10%"></div></div>
+      </div>
+      <div class="timer-ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+          <circle id="pq-timer-arc" cx="32" cy="32" r="26" fill="none" stroke="#4f7cff" stroke-width="5" stroke-dasharray="163.4" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div class="timer-num" id="pq-timer-num">25</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="q-scenario" id="pq-scenario" style="display:none"></div>
+    <div class="q-text" id="pq-text"></div>
+  </div>
+  <div class="options-grid" id="pq-options"></div>
+  <div class="feedback-box" id="pq-feedback"></div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="screen" id="screen-leaderboard">
+  <div class="logo-bar">
+    <div class="title" style="font-size:22px" id="lb-headline">After Q1</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Leaderboard</div>
+    <div class="scrollable" id="lb-list"></div>
+  </div>
+  <button class="btn" id="btn-lb-next" onclick="lbNext()" style="display:none">Continue →</button>
+  <div id="lb-wait-msg" style="text-align:center;color:var(--muted);font-size:14px;display:none">Waiting for host…</div>
+</div>
+
+<!-- FINAL RESULTS -->
+<div class="screen" id="screen-results">
+  <div class="logo-bar">
+    <div class="brand">Çalık Enerji — Risk IQ</div>
+    <div class="title" style="font-size:24px">Quiz Complete</div>
+  </div>
+  <div class="card">
+    <div class="result-hero">
+      <div class="big-pct" id="res-pct"></div>
+      <div id="res-badge" class="badge-pill expert"></div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-tile green"><div class="num" id="res-correct"></div><div class="lbl">Correct</div></div>
+    <div class="stat-tile red"><div class="num" id="res-wrong"></div><div class="lbl">Incorrect</div></div>
+    <div class="stat-tile blue"><div class="num" id="res-pts"></div><div class="lbl">Points</div></div>
+  </div>
+  <div class="card">
+    <div class="section-title">Final rankings</div>
+    <div class="scrollable" id="final-lb-list"></div>
+  </div>
+  <div class="card" style="font-size:14px;color:var(--muted);line-height:1.7" id="res-msg"></div>
+  <button class="btn secondary" onclick="resetGame()">↺ Play again</button>
+</div>
+
+<script>
+const QUESTIONS=[{tag:"Risk Framing",scenario:"You are PM on Calik Enerji's 200MW solar project in Uzbekistan. At kick-off, your sponsor asks: 'What could go wrong?'",q:"What is the most effective first step in answering that question?",opts:["List every possible bad event immediately","Define the project objectives first, then identify what could prevent achieving them","Ask for the risk register from the last similar project","Wait until the design phase before addressing risk"],correct:1,explanation:"Risk thinking starts with objectives. Without clear goals you cannot define what a risk actually is — and you will miss the ones that matter most to the project."},
+{tag:"Risk vs Uncertainty",scenario:null,q:"Your PM says: 'We don't know what USD/TRY will be in 18 months, so we face FX risk.' Is this accurate?",opts:["Yes — any unknown future event is a risk","No — the unknown rate movement is uncertainty; the risk is the impact on project cash flows","No — FX belongs to treasury, not the project","Yes — all FX movements are risks regardless of exposure"],correct:1,explanation:"Risk = uncertainty x exposure. The FX movement is the uncertainty; the impact on project economics is the actual risk. This is exactly why Calik Enerji runs ISDA/CSA hedging programmes."},
+{tag:"Three Lines of Defence",scenario:"Calik Enerji's ERM Framework uses the Three Lines of Defence model.",q:"Which line does the project manager operate in?",opts:["First Line — as the risk owner and day-to-day operator","Second Line — as part of the Risk Management function","Third Line — as an independent assurance provider","Outside the model — PMs are not covered by ERM"],correct:0,explanation:"PMs sit firmly in the First Line. They own and manage risks within their projects. Second Line provides the framework; Third Line (Internal Audit) provides independent assurance."},
+{tag:"Risk Appetite",scenario:"Your EPC project in Poland has a subcontractor offering 15% cost savings but who has never completed a project of this scale.",q:"How should risk appetite guide your decision?",opts:["Take the saving — PMs are incentivised on cost","Reject it — any new subcontractor is too risky","Assess whether the execution risk falls within the Board-approved risk appetite","Escalate to finance, as this is purely a financial decision"],correct:2,explanation:"Risk appetite defines how much risk the organisation will accept. A saving that introduces execution risk beyond appetite should be escalated to the Risk Committee regardless of the upside."},
+{tag:"Risk Assessment",scenario:null,q:"On a standard risk heat map, which combination requires immediate escalation?",opts:["Low likelihood, low impact","High likelihood, low impact","Low likelihood, high impact","High likelihood, high impact"],correct:3,explanation:"High likelihood + high impact sits in the top-right quadrant — highest escalation priority. But never ignore low-likelihood / high-impact risks: a Strait of Hormuz disruption can be rare but define an entire project outcome."},
+{tag:"Risk Response",scenario:"Your renewable project faces permitting delays due to regulatory uncertainty in a new market.",q:"Which risk response strategy is most appropriate?",opts:["Accept — delays are normal in EPC projects","Transfer — pass permitting obligation to a local partner by contract","Avoid — withdraw from the market entirely","Mitigate — engage local legal counsel early and build schedule buffer"],correct:3,explanation:"Mitigation reduces probability or impact without eliminating the risk. Early legal engagement lowers delay probability; schedule buffer absorbs impact. Transfer is also valid but requires robust contract terms."},
+{tag:"Credit Risk",scenario:"Calik Enerji is negotiating a long-term PPA with a state-owned offtaker in Central Asia.",q:"What is the primary credit risk consideration?",opts:["Currency risk from local currency payments","The offtaker's ability and willingness to pay over the full PPA tenor","Whether the offtaker will renegotiate price after signing","Reputational risk of dealing with state entities"],correct:1,explanation:"Credit risk is about capacity and intention to pay. For a 20-25 year PPA, long-term payment reliability is what drives expected loss. Sovereign support helps but political risk must be separately assessed."},
+{tag:"Scenario Analysis",scenario:"You are preparing a project finance model for a 150MW wind farm. The risk manager asks for a downside scenario.",q:"What distinguishes a downside scenario from sensitivity analysis?",opts:["A scenario changes one variable; sensitivity changes several","A scenario combines multiple correlated adverse assumptions simultaneously","Sensitivity uses real data; scenarios are hypothetical","There is no meaningful difference between the two"],correct:1,explanation:"Sensitivity tests one variable at a time. A scenario combines correlated shocks — lower yield, higher capex, delayed commissioning, tighter financing — reflecting how risks actually co-move in a real downturn."},
+{tag:"Escalation",scenario:"During execution you identify a geotechnical risk that could delay commissioning by 6 months and cost 2M EUR.",q:"According to good ERM practice, what should you do?",opts:["Resolve at project level — it is within your budget authority","Log it in the risk register and escalate to the Risk Committee if it breaches materiality thresholds","Wait to see if the risk materialises before escalating","Inform only the client, as they bear the schedule risk"],correct:1,explanation:"ERM requires timely escalation of material risks. Waiting until a risk materialises dramatically narrows your response options — and is the single most common failure mode in project risk management."},
+{tag:"Risk Culture",scenario:null,q:"A senior engineer says: 'Why document risks we have already managed — it is just paperwork for things that will not happen.' Your response?",opts:["Agree — documented risks distract if they are under control","Disagree — the register preserves organisational learning and audit trail even for managed risks","Partially agree — only document risks above a financial threshold","Escalate the attitude to HR as a conduct issue"],correct:1,explanation:"Risk registers are institutional memory. Documenting how risks were identified, assessed, and treated lets future teams learn from experience — and satisfies Board governance and ERM Framework requirements."}];
+
+const TIME=25,PTS_FAST=1000,PTS_SLOW=500;
+let role=null,myName='',myPin='',currentQ=0,myScore=0,myCorrect=0;
+let timerIv=null,pollIv=null,timeLeft=TIME,answered=false;
+
+function gs(){try{return JSON.parse(localStorage.getItem('riqstate')||'null')}catch(e){return null}}
+function ss(s){localStorage.setItem('riqstate',JSON.stringify(s))}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+function joinGame(){
+  const name=document.getElementById('input-name').value.trim();
+  const pin=document.getElementById('input-pin').value.trim().toUpperCase();
+  const err=document.getElementById('join-error');
+  if(!name){err.textContent='Please enter your name.';err.style.display='block';return}
+  if(pin.length<4){err.textContent='Please enter the game PIN from your host.';err.style.display='block';return}
+  err.style.display='none';
+  const state=gs();
+  if(!state||state.pin!==pin){err.textContent='PIN not found. Ask your host for the correct PIN.';err.style.display='block';return}
+  if(state.phase!=='lobby'){err.textContent='This game has already started. Wait for the next round.';err.style.display='block';return}
+  myName=name;myPin=pin;role='player';
+  const p=state.players||{};
+  p[name]={score:0,correct:0,streak:0,answeredQ:-1};
+  state.players=p;ss(state);
+  document.getElementById('wait-name-display').textContent='Logged in as '+name;
+  show('screen-player-wait');
+  startPlayerPoll();
+}
+
+function hostGame(){
+  const pin=Math.random().toString(36).substring(2,8).toUpperCase();
+  myPin=pin;role='host';myName='HOST';
+  ss({pin,phase:'lobby',currentQ:0,players:{},revealedQ:-1});
+  document.getElementById('host-pin-display').textContent=pin;
+  show('screen-host-lobby');
+  pollIv=setInterval(()=>{
+    const s=gs();if(!s)return;
+    const pl=Object.keys(s.players||{});
+    const grid=document.getElementById('host-players-grid');
+    grid.innerHTML=pl.length?pl.map(p=>`<div class="player-chip"><span class="dot"></span>${p}</div>`).join(''):'<div style="color:var(--muted);font-size:14px;">Waiting for players\u2026</div>';
+    document.getElementById('host-player-count').textContent=pl.length+' player'+(pl.length!==1?'s':'')+' joined';
+  },800);
+}
+
+function hostStartQuiz(){
+  clearInterval(pollIv);
+  const s=gs();s.phase='question';s.currentQ=0;s.revealedQ=-1;ss(s);
+  hostShowQuestion(0);
+}
+
+function hostShowQuestion(qi){
+  currentQ=qi;answered=false;
+  const q=QUESTIONS[qi],s=gs();
+  s.phase='question';s.currentQ=qi;s.revealedQ=-1;ss(s);
+  document.getElementById('hq-counter').textContent='Q '+(qi+1)+' / '+QUESTIONS.length;
+  document.getElementById('hq-tag').textContent=q.tag;
+  document.getElementById('hq-progress').style.width=((qi+1)/QUESTIONS.length*100)+'%';
+  const sc=document.getElementById('hq-scenario');
+  if(q.scenario){sc.textContent=q.scenario;sc.style.display='block'}else sc.style.display='none';
+  document.getElementById('hq-text').textContent=q.q;
+  document.getElementById('hq-options').innerHTML=q.opts.map((o,i)=>`<button class="opt" disabled><span class="opt-letter">${String.fromCharCode(65+i)}</span><span>${o}</span></button>`).join('');
+  document.getElementById('btn-next-q').style.display='none';
+  document.getElementById('hq-answered').textContent='';
+  show('screen-host-q');
+  startHostTimer(qi);
+}
+
+function startHostTimer(qi){
+  timeLeft=TIME;updateArc('hq',timeLeft);
+  clearInterval(timerIv);
+  const answerPoll=setInterval(()=>{
+    const s=gs();if(!s)return;
+    const pl=Object.values(s.players||{});
+    if(pl.length>0&&pl.every(p=>p.answeredQ>=qi)){clearInterval(answerPoll);clearInterval(timerIv);timeLeft=0;updateArc('hq',0);hostReveal(qi)}
+  },600);
+  timerIv=setInterval(()=>{
+    timeLeft--;updateArc('hq',timeLeft);
+    const s=gs();const pl=Object.values(s.players||{});
+    const ac=pl.filter(p=>p.answeredQ>=qi).length;
+    document.getElementById('hq-answered').textContent=ac+' / '+pl.length+' answered';
+    if(timeLeft<=0){clearInterval(timerIv);clearInterval(answerPoll);hostReveal(qi)}
+  },1000);
+}
+
+function hostReveal(qi){
+  const q=QUESTIONS[qi],s=gs();
+  s.revealedQ=qi;s.phase='reveal';ss(s);
+  document.querySelectorAll('#hq-options .opt').forEach((b,i)=>{if(i===q.correct)b.classList.add('correct')});
+  const nb=document.getElementById('btn-next-q');
+  nb.style.display='block';
+  nb.textContent=qi<QUESTIONS.length-1?'Next question \u2192':'See final results \u2192';
+}
+
+function hostNextQuestion(){
+  const s=gs(),qi=s.currentQ;
+  if(qi<QUESTIONS.length-1){s.phase='leaderboard';s.currentQ=qi+1;ss(s);showLB(qi+1,true)}
+  else{s.phase='results';ss(s);showResults()}
+}
+
+function showLB(afterQ,isHost){
+  document.getElementById('lb-headline').textContent='After Q'+afterQ;
+  const s=gs();
+  const pl=Object.entries(s.players||{}).map(([n,d])=>({name:n,score:d.score||0,streak:d.streak||0})).sort((a,b)=>b.score-a.score);
+  const re=['gold','silver','bronze'],em=['🥇','🥈','🥉'];
+  document.getElementById('lb-list').innerHTML=pl.map((p,i)=>{
+    const iy=p.name===myName;
+    return`<div class="lb-row ${iy?'you':''}"><div class="lb-rank ${i<3?re[i]:''}">${i<3?em[i]:i+1}</div><div class="lb-name">${p.name}${iy?' <span style="font-size:11px;color:var(--accent)">(you)</span>':''}</div>${p.streak>=3?`<span style="font-size:12px;color:var(--amber)">🔥${p.streak}</span>`:''}<div class="lb-score">${p.score.toLocaleString()}</div></div>`;
+  }).join('')||'<div style="color:var(--muted);font-size:14px">No scores yet.</div>';
+  document.getElementById('btn-lb-next').style.display=isHost?'block':'none';
+  document.getElementById('lb-wait-msg').style.display=isHost?'none':'block';
+  show('screen-leaderboard');
+  if(!isHost)waitForNext();
+}
+
+function lbNext(){
+  const s=gs();
+  if(s.phase==='leaderboard')hostShowQuestion(s.currentQ);
+  else if(s.phase==='results')showResults();
+}
+
+function startPlayerPoll(){
+  clearInterval(pollIv);
+  pollIv=setInterval(()=>{
+    const s=gs();if(!s)return;
+    if(s.phase==='question'&&s.currentQ!==currentQ){currentQ=s.currentQ;clearInterval(pollIv);playerShowQ(currentQ)}
+    if(s.phase==='results'){clearInterval(pollIv);showResults()}
+    if(s.phase==='leaderboard'){clearInterval(pollIv);showLB(s.currentQ,false)}
+  },700);
+}
+
+function waitForNext(){
+  const p=setInterval(()=>{
+    const s=gs();if(!s)return;
+    if(s.phase==='question'){clearInterval(p);currentQ=s.currentQ;playerShowQ(currentQ)}
+    if(s.phase==='results'){clearInterval(p);showResults()}
+  },700);
+}
+
+function playerShowQ(qi){
+  const q=QUESTIONS[qi];answered=false;
+  document.getElementById('pq-counter').textContent='Q '+(qi+1)+' / '+QUESTIONS.length;
+  document.getElementById('pq-tag').textContent=q.tag;
+  document.getElementById('pq-progress').style.width=((qi+1)/QUESTIONS.length*100)+'%';
+  const sc=document.getElementById('pq-scenario');
+  if(q.scenario){sc.textContent=q.scenario;sc.style.display='block'}else sc.style.display='none';
+  document.getElementById('pq-text').textContent=q.q;
+  document.getElementById('pq-options').innerHTML=q.opts.map((o,i)=>`<button class="opt" onclick="playerAnswer(${i},${qi})"><span class="opt-letter">${String.fromCharCode(65+i)}</span><span>${o}</span></button>`).join('');
+  document.getElementById('pq-feedback').style.display='none';
+  show('screen-player-q');
+  startPlayerTimer(qi);
+}
+
+function startPlayerTimer(qi){
+  timeLeft=TIME;updateArc('pq',timeLeft);clearInterval(timerIv);
+  const rp=setInterval(()=>{
+    const s=gs();if(!s)return;
+    if(s.revealedQ===qi&&!answered){clearInterval(rp);clearInterval(timerIv);autoTimeout(qi)}
+    if(s.revealedQ===qi&&answered)clearInterval(rp);
+    if(s.phase==='leaderboard'||s.phase==='results')clearInterval(rp);
+  },700);
+  timerIv=setInterval(()=>{
+    timeLeft--;updateArc('pq',timeLeft);
+    if(timeLeft<=0){clearInterval(timerIv);clearInterval(rp);if(!answered)autoTimeout(qi)}
+  },1000);
+}
+
+function playerAnswer(i,qi){
+  if(answered)return;answered=true;clearInterval(timerIv);
+  const q=QUESTIONS[qi],ok=i===q.correct;
+  const pts=ok?(timeLeft>TIME/2?PTS_FAST:PTS_SLOW):0;
+  const btns=document.querySelectorAll('#pq-options .opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[i].classList.add(ok?'correct':'wrong');
+  if(!ok)btns[q.correct].classList.add('reveal');
+  const fb=document.getElementById('pq-feedback');
+  fb.className='feedback-box '+(ok?'correct':'wrong');
+  fb.innerHTML='<strong>'+(ok?'Correct!':'Not quite.')+'</strong> '+q.explanation;
+  fb.style.display='block';
+  if(ok){myScore+=pts;myCorrect++}
+  const s=gs();
+  if(s&&s.players&&s.players[myName]){
+    s.players[myName].score=myScore;s.players[myName].correct=myCorrect;
+    s.players[myName].answeredQ=qi;
+    s.players[myName].streak=ok?(s.players[myName].streak||0)+1:0;
+    ss(s);
+  }
+  const wp=setInterval(()=>{
+    const s=gs();if(!s)return;
+    if(s.phase==='leaderboard'){clearInterval(wp);showLB(s.currentQ,false)}
+    if(s.phase==='results'){clearInterval(wp);showResults()}
+  },700);
+}
+
+function autoTimeout(qi){
+  answered=true;
+  const btns=document.querySelectorAll('#pq-options .opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[QUESTIONS[qi].correct].classList.add('reveal');
+  const fb=document.getElementById('pq-feedback');
+  fb.className='feedback-box wrong';
+  fb.innerHTML="<strong>Time's up!</strong> "+QUESTIONS[qi].explanation;
+  fb.style.display='block';
+  const s=gs();
+  if(s&&s.players&&s.players[myName]){s.players[myName].answeredQ=qi;s.players[myName].streak=0;ss(s)}
+}
+
+function showResults(){
+  const pct=Math.round((myCorrect/QUESTIONS.length)*100);
+  document.getElementById('res-pct').textContent=pct+'%';
+  document.getElementById('res-correct').textContent=myCorrect;
+  document.getElementById('res-wrong').textContent=QUESTIONS.length-myCorrect;
+  document.getElementById('res-pts').textContent=myScore.toLocaleString();
+  let badge,bc,msg;
+  if(pct>=80){badge='🏆 Risk Expert';bc='expert';msg="Excellent. You demonstrate strong risk governance instincts aligned with Calik Enerji's ERM Framework. You are ready to lead risk conversations at project and committee level."}
+  else if(pct>=60){badge='📈 Risk Aware';bc='aware';msg='Good foundation. You understand the core concepts but escalation triggers and scenario analysis are worth revisiting with the ERM Framework documentation.'}
+  else{badge='📚 Risk Developing';bc='developing';msg="Keep going. Risk thinking is a skill built over time. Review the Risk Appetite Statement and ERM Framework, then try again."}
+  const be=document.getElementById('res-badge');be.textContent=badge;be.className='badge-pill '+bc;
+  document.getElementById('res-msg').textContent=msg;
+  const s=gs();
+  if(s){
+    const pl=Object.entries(s.players||{}).map(([n,d])=>({name:n,score:d.score||0,correct:d.correct||0})).sort((a,b)=>b.score-a.score);
+    const em=['🥇','🥈','🥉'],rc=['gold','silver','bronze'];
+    document.getElementById('final-lb-list').innerHTML=pl.map((p,i)=>{
+      const iy=p.name===myName;
+      return`<div class="lb-row ${iy?'you':''}"><div class="lb-rank ${i<3?rc[i]:''}">${i<3?em[i]:i+1}</div><div class="lb-name">${p.name}${iy?' <span style="font-size:11px;color:var(--accent)">(you)</span>':''}</div><div style="font-size:13px;color:var(--muted);margin-right:8px">${p.correct}/${QUESTIONS.length}</div><div class="lb-score">${p.score.toLocaleString()}</div></div>`;
+    }).join('');
+  }
+  show('screen-results');
+}
+
+function updateArc(pfx,t){
+  const c=163.4,offset=c*(1-t/TIME);
+  const arc=document.getElementById(pfx+'-timer-arc');
+  if(arc){arc.style.strokeDashoffset=offset;arc.style.stroke=t>10?'#4f7cff':t>5?'#f59e0b':'#ef4444'}
+  const num=document.getElementById(pfx+'-timer-num');
+  if(num)num.textContent=t;
+}
+
+function resetGame(){
+  clearInterval(timerIv);clearInterval(pollIv);
+  myName='';myPin='';role=null;myScore=0;myCorrect=0;currentQ=0;answered=false;
+  localStorage.removeItem('riqstate');
+  document.getElementById('input-name').value='';
+  document.getElementById('input-pin').value='';
+  document.getElementById('join-error').style.display='none';
+  show('screen-join');
+}
+</script>
+</body>
+</html>
